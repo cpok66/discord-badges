@@ -94,6 +94,7 @@ a{color:var(--blurple)}
     <div class="stairs" id="stairs" role="img" aria-label="Уровни значка стриминга от 1 до 1000 часов и сколько дней их копить круглосуточно"></div>
   </div>
 </header>
+<nav class="band" style="padding-block:14px;border-bottom:1px solid var(--line)"><div class="wrap" style="display:flex;flex-wrap:wrap;gap:8px 18px;font-weight:600"><a href="#steps">Шаги</a><a href="#faq">А что если…</a><a href="#errors">Ошибки</a><a href="#commands">Команды</a><a href="https://github.com/cpok66/discord-badges">Код на GitHub</a></div></nav>
 
 <section class="band">
   <div class="wrap">
@@ -105,11 +106,11 @@ a{color:var(--blurple)}
     </div>
     <p style="margin-top:22px"><b>Как читать команды.</b> Над каждой командой написано, куда её вставлять:</p>
     <div class="legend">
-      <span class="where pc" style="border-radius:6px">На ПК — в PowerShell</span>
+      <span class="where pc" style="border-radius:6px">На ПК — в PowerShell (на Mac — в Терминале)</span>
       <span class="where srv" style="border-radius:6px">На сервере — после входа по SSH</span>
       <span class="where br" style="border-radius:6px">В браузере — в консоли F12</span>
     </div>
-    <p class="soft">Жмёшь «Копировать», потом в окне PowerShell — <b>правую кнопку мыши</b>, это вставка. Потом <kbd>Enter</kbd>.</p>
+    <p class="soft">Жмёшь «Копировать», потом в окне PowerShell — <b>правую кнопку мыши</b>, это вставка. Потом <kbd>Enter</kbd>. Застрял? Сначала загляни в <a href="#faq">«А что если…»</a> и <a href="#errors">ошибки</a> внизу.</p>
   </div>
 </section>
 
@@ -135,7 +136,7 @@ a{color:var(--blurple)}
 
 <section class="band" style="padding-top:0">
   <div class="wrap">
-    <h2>Настройка по шагам</h2>
+    <h2 id="steps">Настройка по шагам</h2>
 
     <div class="step"><div class="num">1</div><div>
       <h3>Арендуй сервер</h3><span class="time">≈ 5 минут</span>
@@ -224,9 +225,43 @@ a{color:var(--blurple)}
   </div>
 </section>
 
+<section class="band" style="padding-top:0" id="faq">
+  <div class="wrap">
+    <h2>А что если…</h2>
+    <p class="soft">Ответы на частые вопросы. Нажми на вопрос, чтобы открыть.</p>
+    <h3 style="margin-top:22px">До начала</h3>
+    <details><summary>А что если у меня нет второго аккаунта Discord?</summary><div><p>Создай новый: нужна только почта. Он нужен, чтобы смотреть стрим — без зрителя часы, скорее всего, не идут. Можешь попробовать без него и через сутки посмотреть, растёт ли значок.</p></div></details>
+    <details><summary>А что если у меня только телефон, без ПК?</summary><div><p>На Android можно: SSH — приложение <b>Termius</b>, экран сервера — <b>bVNC</b> (в нём есть свой SSH-туннель). На iPhone всё сложнее, проще один раз попросить ПК у друга на час. После настройки ПК больше не нужен.</p></div></details>
+    <details><summary>А что если у меня Mac или Linux?</summary><div><p>Вместо PowerShell открой <b>Терминал</b>, команды те же. VNC на Mac уже встроен: в Finder нажми Cmd+K и впиши <code>vnc://localhost:5900</code>.</p></div></details>
+    <details><summary>А что если в PowerShell пишет, что ssh не найден?</summary><div><p>Старая Windows. Открой Параметры → Приложения → Дополнительные компоненты → Добавить → <b>Клиент OpenSSH</b> → Установить. Перезапусти PowerShell.</p></div></details>
+    <details><summary>А что если взять сервер подешевле, с 1 ядром и 2 ГБ?</summary><div><p>Не хватит: два Discord съедают около 2,5 ГБ, и сервер просто зависнет. Бери минимум 2 ядра и 4 ГБ.</p></div></details>
+    <details><summary>А что если сервер в России?</summary><div><p>Discord там заблокирован, ничего не заработает. Бери Финляндию, Германию или Нидерланды.</p></div></details>
+    <details><summary>А что если мне нечем оплатить хостинг?</summary><div><p>Ищи хостинг, который принимает удобный тебе способ: многие берут СБП, карты, криптовалюту или оплату через Telegram-бота. Перед оплатой проверь, что там есть Ubuntu 24.04 и нужная страна.</p></div></details>
+    <details><summary>Это безопасно — запускать чужой скрипт?</summary><div><p>Весь код открыт в этом репозитории, его можно прочитать до запуска. Скрипты ставят только Discord и нужные программы и никуда не отправляют пароли и токены. Но и тут правило: никому не давай свой IP, пароль от сервера и токен Discord.</p></div></details>
+    <h3 style="margin-top:22px">Во время настройки</h3>
+    <details><summary>А что если я забыл пароль от сервера?</summary><div><p>Зайди в панель или бот хостинга: там есть «сбросить пароль» или «переустановить систему». После переустановки начни гайд с шага 2.</p></div></details>
+    <details><summary>А что если я случайно закрыл окно PowerShell?</summary><div><p>Ничего не сломалось: всё работает на сервере. Просто открой новое и подключись снова: <code>ssh root@IP_СЕРВЕРА</code>.</p></div></details>
+    <details><summary>А что если в VNC чёрный экран?</summary><div><p>Подожди 20 секунд: Discord запускается. Не помогло — выполни на сервере <code>systemctl restart xvfb openbox discord-streamer discord-viewer</code> и переподключись.</p></div></details>
+    <details><summary>А что если окна STREAM нет в списке демонстрации?</summary><div><p>Выполни на сервере <code>systemctl restart stream-video</code>, закрой окно выбора и открой его снова.</p></div></details>
+    <details><summary>А что если я вошёл не тем аккаунтом не в то окно?</summary><div><p>Ничего страшного: какое окно какое — неважно. Главное — в шаге 5 команда <code>farm-setup</code> спросит, где основа, и наведи мышку на её окно.</p></div></details>
+    <details><summary>А что если QR-код не сканируется?</summary><div><p>Разверни окно VNC на весь экран и увеличь масштаб. Или нажми под QR «Войти» и введи почту и пароль — это тоже нормально.</p></div></details>
+    <h3 style="margin-top:22px">Когда всё уже работает</h3>
+    <details><summary>А что если я выключу свой ПК?</summary><div><p>Можно и нужно. Всё работает на сервере, ПК больше не нужен.</p></div></details>
+    <details><summary>А что если я зайду в звонок с основного аккаунта?</summary><div><p>Стрим прервётся: Discord разрешает быть только в одном звонке. После звонка вернёшь его командой <code>stream-fix</code>. Если забудешь — ночью он вернётся сам. Потом открой стрим со второго аккаунта.</p></div></details>
+    <details><summary>А что если сервер перезагрузится?</summary><div><p>Всё запустится само. Стрим вернётся ночью или по команде <code>stream-fix</code>. Второй аккаунт открой на стрим заново через VNC.</p></div></details>
+    <details><summary>А что если Discord обновился и stream-fix промахивается мимо кнопок?</summary><div><p>Кнопки сдвинулись. Открой VNC и заново запусти <code>farm-setup</code> — 2 минуты.</p></div></details>
+    <details><summary>А что если часы в значке не растут?</summary><div><p>Discord обновляет значки с задержкой, иногда раз в сутки. Проверь <code>farm-status</code> и что второй аккаунт смотрит стрим. Если через двое суток ничего — пиши в комментарии.</p></div></details>
+    <details><summary>А что если игры не засчитываются?</summary><div><p>Проверь <code>fake-game status</code> — он показывает, во что сейчас «играет». Убедись, что основа в сети на сервере. Значок за игры тоже обновляется с задержкой.</p></div></details>
+    <details><summary>А что если у меня нет Steam или профиль закрыт?</summary><div><p>Пропусти шаг со списком игр — скрипт сам возьмёт игры из списка Discord. Список Steam нужен только чтобы игры были из твоей библиотеки.</p></div></details>
+    <details><summary>А что если меня забанят?</summary><div><p>Такой риск есть: это накрутка, и правила Discord её не одобряют. Значок могут обнулить, аккаунт — заблокировать. Здесь нет селфбота, поэтому риск ниже, но не нулевой. Если боишься за основу — не используй её.</p></div></details>
+    <details><summary>Как обновить скрипты до новой версии?</summary><div><p>Просто запусти команду установки ещё раз. Она ничего не сломает и не разлогинит Discord.</p></div></details>
+    <details><summary>Как всё выключить и удалить?</summary><div><p>Проще всего удалить сервер в панели хостинга — и платить больше не придётся. Или выключи всё командой <code>systemctl disable --now discord-streamer discord-viewer stream-video stream-fix.timer</code>.</p></div></details>
+  </div>
+</section>
+
 <section class="band" style="padding-top:0">
   <div class="wrap">
-    <h2>Если что-то пошло не так</h2>
+    <h2 id="errors">Если что-то пошло не так</h2>
     <div class="scroll"><table class="stack">
       <thead><tr><th>Что видишь</th><th>Что делать</th></tr></thead>
       <tbody id="errs"></tbody>
@@ -236,7 +271,7 @@ a{color:var(--blurple)}
 
 <section class="band" style="padding-top:0">
   <div class="wrap">
-    <h2>Шпаргалка команд</h2>
+    <h2 id="commands">Шпаргалка команд</h2>
     <p class="soft">Все вводятся на сервере, после <code>ssh root@IP_СЕРВЕРА</code>.</p>
     <div class="scroll"><table class="stack">
       <thead><tr><th>Что сделать</th><th>Команда</th></tr></thead>
