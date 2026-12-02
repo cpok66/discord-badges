@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+# fake-game — запускает пустые процессы с именами игр, чтобы Discord думал, что ты играешь.
+#
+#   fake-game search <название>          — найти игру и посмотреть, есть ли у неё Linux-процесс
+#   fake-game run "<название>" [минут]   — «играть» в одну игру (0 = бесконечно)
+#   fake-game cycle <сколько игр> <минут> — по очереди «сыграть» в N игр по M минут
+#   fake-game library                    — показать игры из твоей библиотеки Steam
+#   fake-game start [игр] [минут]        — запустить накрутку в фоне (по умолчанию 25 игр по 10 минут)
+#   fake-game status                     — во что сейчас «играет»
+#   fake-game stop                       — остановить накрутку
+#
+# Список игр берётся у самого Discord (то, что он умеет распознавать).
+
+import json, os, pwd, sys, time, shutil, subprocess, urllib.request
+
+CACHE = "/root/detectable.json"
+DONE = "/root/fakegames_done.txt"      # игры, которые уже «сыграл» скрипт
+PLAYED = "/root/fakegames_played.txt"  # игры, в которые ты играл сам (по одной на строку)
+BASE = "/opt/fakegames"
+def _main_user():
+    try:
+        for line in open("/etc/farm.conf"):
+            if line.startswith("MAIN_USER="):
+                return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return "viewer"
+
+
+RUN_AS = _main_user()   # пользователь, под которым запущен Discord ОСНОВЫ (из /etc/farm.conf)
+OWNED = "/root/steam_owned.txt"        # appid игр из твоей библиотеки Steam (по одному на строку)
+URL = "https://discord.com/api/v9/applications/detectable"
+
+
+def load():
+    if not os.path.exists(CACHE) or time.time() - os.path.getmtime(CACHE) > 86400:
+        req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"})
+        data = urllib.request.urlopen(req, timeout=60).read()
+        with open(CACHE, "wb") as f:
+            f.write(data)
+    with open(CACHE) as f:
+        return json.load(f)
+
+
+def exes(app, os_name):
+    out = []
+    for e in app.get("executables") or []:
+        if e.get("os") == os_name and not e.get("is_launcher"):
+            out.append(e["name"].lstrip(">"))
+    return out
+
+
+BAD_WORDS = ["hentai", "sex", "nsfw", "porn", "nude", "lewd", "waifu", "erotic",
+             "18+", "girl", "honey", "bunny", "dik", "strip", "harem", "succubus"]
+
+
+def is_good_game(app):
+    """Только настоящие игры со страницей в Steam и без 18+ в названии."""
+    name = app.get("name", "").lower()
+    if any(w in name for w in BAD_WORDS):
+        return False
+    skus = app.get("third_party_skus") or []
+    return any(s.get("distributor") == "steam" for s in skus)
+
+
+def steam_ids(app):
+    return {str(s.get("id")) for s in (app.get("third_party_skus") or [])
+            if s.get("distributor") == "steam"}
+
+
+def owned_appids():
+    """Игры из твоей библиотеки Steam (если есть /root/steam_owned.txt)."""
+    if not os.path.exists(OWNED):
+        return None
+    return {l.strip() for l in open(OWNED) if l.strip().isdigit()}
+
+
+def candidates(apps, owned):
+    for a in apps:
+        if owned is not None:
+            if steam_ids(a) & owned and (exes(a, "linux") or exes(a, "win32")):
+                yield a
+        elif exes(a, "linux") and is_good_game(a):
+            yield a
+
+
+def find(apps, text):
+    t = text.lower()
+    exact = [a for a in apps if a.get("name", "").lower() == t]
+    return exact or [a for a in apps if t in a.get("name", "").lower()]
+
+
+def start(exe):
+    path = os.path.join(BASE, exe.lstrip("/"))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if not os.path.exists(path):
+        shutil.copy("/bin/sleep", path)
+        os.chmod(path, 0o755)
+    u = pwd.getpwnam(RUN_AS)
+
+    def drop():
+        os.setgid(u.pw_gid)
+        os.setuid(u.pw_uid)
+
+    return subprocess.Popen([path, "infinity"], preexec_fn=drop, cwd=os.path.dirname(path))
+
+
+def play(app, minutes):
+    lin = exes(app, "linux")
+    win = exes(app, "win32")
+    exe = (lin or win or [None])[0]
+    if not exe:
+        print(f"У «{app['name']}» нет известного процесса, пропускаю")
+        return False
+    print(f"Играю: {app['name']}  (процесс {exe}, {'linux' if lin else 'win32'})", flush=True)
+    p = start(exe)
+    try:
+        if minutes > 0:
+            time.sleep(minutes * 60)
+        else:
+            p.wait()
+    finally:
+        p.terminate()
+    return True
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(__doc__ or open(__file__).read().split("\n\n")[0])
+        return
+    cmd = sys.argv[1]
+
+    if cmd == "stop":
+        subprocess.run(["systemctl", "stop", "fakegames"], stderr=subprocess.DEVNULL)
+        subprocess.run(["systemctl", "reset-failed", "fakegames"], stderr=subprocess.DEVNULL)
+        subprocess.run(["pkill", "-f", BASE])
+        print("Накрутка игр остановлена")
+        return
+
+    if cmd == "start":
+        n = sys.argv[2] if len(sys.argv) > 2 else "25"
+        m = sys.argv[3] if len(sys.argv) > 3 else "10"
+        subprocess.run(["systemctl", "stop", "fakegames"], stderr=subprocess.DEVNULL)
+        subprocess.run(["systemctl", "reset-failed", "fakegames"], stderr=subprocess.DEVNULL)
+        subprocess.run(["systemd-run", "--unit=fakegames", sys.argv[0], "cycle", n, m])
+        print(f"Запустил накрутку: {n} игр по {m} минут. Можно закрывать окно.")
+        print("Посмотреть, во что играет: fake-game status")
+        return
+
+    if cmd == "status":
+        subprocess.run(["journalctl", "-u", "fakegames", "-n", "3", "--no-pager", "-o", "cat"])
+        return
+
+    apps = load()
+
+    if cmd == "search":
+        res = find(apps, " ".join(sys.argv[2:]))[:15]
+        if not res:
+            print("Ничего не нашёл")
+        for a in res:
+            print(f"{a['name']}\n   linux: {exes(a, 'linux') or '-'}\n   win:   {exes(a, 'win32') or '-'}")
+
+    elif cmd == "library":
+        owned = owned_appids()
+        if owned is None:
+            print("Нет файла /root/steam_owned.txt")
+            return
+        found = list(candidates(apps, owned))
+        print(f"Игр в библиотеке Steam: {len(owned)}, из них Discord знает: {len(found)}")
+        for a in found:
+            print(" -", a["name"])
+
+    elif cmd == "run":
+        res = find(apps, sys.argv[2])
+        if not res:
+            print("Игра не найдена, попробуй fake-game search")
+            return
+        minutes = float(sys.argv[3]) if len(sys.argv) > 3 else 0
+        play(res[0], minutes)
+
+    elif cmd == "cycle":
+        count = int(sys.argv[2])
+        minutes = float(sys.argv[3])
+        done = set()
+        for path in (DONE, PLAYED):
+            if os.path.exists(path):
+                done |= {l.strip().lower() for l in open(path) if l.strip()}
+        owned = owned_appids()
+        print("Беру игры из твоей библиотеки Steam" if owned is not None
+              else "Библиотека Steam не подключена, беру любые игры", flush=True)
+        played = 0
+        for a in candidates(apps, owned):
+            if played >= count:
+                break
+            if a["name"].lower() in done:
+                continue
+            if play(a, minutes):
+                played += 1
+                with open(DONE, "a") as f:
+                    f.write(a["name"] + "\n")
+        print(f"Готово, сыграно игр: {played}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,62 @@
+#!/bin/bash
+# stream-fix              — вернуть стрим прямо сейчас
+# stream-fix status       — идёт ли стрим
+# stream-fix check        — проверка (её запускает таймер каждые 5 минут)
+# Настройка кликов делается командой farm-setup.
+
+export DISPLAY=:1
+CONF=/etc/farm.conf
+CHANNEL_SEARCH="farm"   # название голосового канала (латиницей)
+NIGHT_FROM=21           # ночь по UTC: 21:00-03:00 UTC = 02:00-08:00 по Екатеринбургу
+NIGHT_TO=3
+
+MAIN_USER=viewer
+MAIN_SERVICE=discord-viewer
+[ -f "$CONF" ] && source "$CONF"
+
+find_win() {
+  local pids
+  pids=$(pgrep -u "$MAIN_USER" -f '[Dd]iscord' | tr '\n' '|' | sed 's/|$//')
+  [ -z "$pids" ] && return 1
+  wmctrl -lp | awk -v re="^(${pids})$" '$3 ~ re && /Discord/ {print $1}' | head -1
+}
+
+is_streaming() {
+  journalctl -u "$MAIN_SERVICE" --since "3 min ago" --no-pager 2>/dev/null \
+    | grep -q 'RTCControlSocket(stream)'
+}
+
+prepare_win() {
+  WIN=$(find_win)
+  if [ -z "$WIN" ]; then echo "Окно Discord основы не найдено"; exit 1; fi
+  wmctrl -i -r "$WIN" -b add,maximized_vert,maximized_horz
+  wmctrl -i -a "$WIN"
+  sleep 1
+}
+
+run_fix() {
+  if [ -z "$GOLIVE_X" ]; then echo "Сначала запусти: farm-setup"; exit 1; fi
+  prepare_win
+  xdotool key ctrl+k; sleep 1
+  xdotool type --delay 100 "$CHANNEL_SEARCH"; sleep 1
+  xdotool key Return; sleep 3
+  xdotool mousemove "$VOICE_X" "$VOICE_Y" click 1; sleep 5
+  xdotool mousemove "$SHARE_X" "$SHARE_Y" click 1; sleep 3
+  xdotool mousemove "$TILE_X" "$TILE_Y" click 1; sleep 2
+  xdotool mousemove "$GOLIVE_X" "$GOLIVE_Y" click 1; sleep 20
+  if is_streaming; then echo "Стрим идёт"; else echo "Не получилось, проверь через VNC"; fi
+}
+
+case "$1" in
+  status) is_streaming && echo "Стрим идёт" || echo "Стрима нет" ;;
+  check)
+    [ -n "$GOLIVE_X" ] || exit 0
+    is_streaming && exit 0
+    h=$((10#$(date -u +%H)))
+    if [ "$h" -ge "$NIGHT_FROM" ] || [ "$h" -lt "$NIGHT_TO" ]; then
+      echo "Стрим упал, возвращаю"
+      run_fix
+    fi
+    ;;
+  *) run_fix ;;
+esac

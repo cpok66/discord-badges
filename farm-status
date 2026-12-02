@@ -1,0 +1,21 @@
+#!/bin/bash
+# farm-status — всё ли работает
+ok(){ systemctl is-active --quiet "$1" && echo "  [OK]  $2" || echo "  [!!]  $2 — НЕ работает"; }
+echo "Состояние фермы:"
+ok xvfb "Виртуальный экран"
+ok x11vnc "VNC (экран через SSH)"
+ok stream-video "Картинка STREAM"
+ok discord-streamer "Discord №1"
+ok discord-viewer "Discord №2"
+ok stream-fix.timer "Автопроверка стрима"
+if [ -f /etc/farm.conf ] && grep -q GOLIVE_X /etc/farm.conf; then
+  echo "  Стрим: $(stream-fix status)"
+else
+  echo "  Стрим: ещё не настроен (шаг 5, команда farm-setup)"
+fi
+if systemctl is-active --quiet fakegames; then
+  echo "  Игры: $(journalctl -u fakegames -n 1 --no-pager -o cat)"
+else
+  echo "  Игры: накрутка не запущена (fake-game start)"
+fi
+echo "Память: $(free -h | awk '/Mem:/{print $3" из "$2}')"

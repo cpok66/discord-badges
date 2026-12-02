@@ -1,0 +1,58 @@
+#!/bin/bash
+# farm-setup — один раз показать скрипту, где основа и куда нажимать.
+# Запускать, когда открыт VNC.
+
+export DISPLAY=:1
+CONF=/etc/farm.conf
+
+ask() {
+  echo ""
+  echo ">>> $1"
+  echo "    Наведи мышку в VNC и нажми Enter ЗДЕСЬ, в этом окне."
+  read -r < /dev/tty
+  eval "$(xdotool getmouselocation --shell)"
+}
+
+echo "=== Шаг 1 из 2: какое окно Discord — основа ==="
+ask "Наведи мышку на окно Discord, где вошёл ОСНОВНОЙ аккаунт"
+PID=$(xdotool getwindowpid "$WINDOW" 2>/dev/null)
+USER_OF=$(ps -o user= -p "$PID" 2>/dev/null | tr -d ' ')
+if [ "$USER_OF" != "viewer" ] && [ "$USER_OF" != "streamer" ]; then
+  echo "Не понял, что это за окно. Наведи точно на окно Discord и запусти farm-setup ещё раз."
+  exit 1
+fi
+echo "    Понял: основа в окне «$USER_OF»."
+
+cat > "$CONF" <<EOF
+MAIN_USER=$USER_OF
+MAIN_SERVICE=discord-$USER_OF
+EOF
+
+wmctrl -i -r "$WINDOW" -b add,maximized_vert,maximized_horz 2>/dev/null
+wmctrl -i -a "$WINDOW" 2>/dev/null
+
+echo ""
+echo "=== Шаг 2 из 2: куда нажимать, чтобы включить стрим ==="
+echo "Окно основы развернулось на весь экран."
+echo "Если основа сейчас в голосовом канале — выйди из него (красная трубка внизу слева)."
+echo "Дальше каждый раз: навёл мышку → Enter здесь → сам кликнул в VNC."
+
+ask "Голосовой канал farm в списке каналов"
+echo "VOICE_X=$X" >> "$CONF"; echo "VOICE_Y=$Y" >> "$CONF"
+echo "    Запомнил. Теперь кликни по каналу в VNC."
+
+ask "Кнопка демонстрации экрана (монитор внизу слева)"
+echo "SHARE_X=$X" >> "$CONF"; echo "SHARE_Y=$Y" >> "$CONF"
+echo "    Запомнил. Теперь кликни по ней в VNC."
+
+ask "Плитка окна STREAM (цветная картинка), не окно Discord"
+echo "TILE_X=$X" >> "$CONF"; echo "TILE_Y=$Y" >> "$CONF"
+echo "    Запомнил. Теперь кликни по ней в VNC."
+
+ask "Кнопка «Начать трансляцию» (если её нет, наведи туда же, на STREAM)"
+echo "GOLIVE_X=$X" >> "$CONF"; echo "GOLIVE_Y=$Y" >> "$CONF"
+echo "    Запомнил. Кликни по ней в VNC."
+
+echo ""
+echo "Готово! Теперь стрим будет возвращаться сам (ночью), а днём — командой: stream-fix"
+echo "Не забудь со второго аккаунта открыть стрим, если он закрылся."

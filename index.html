@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Значки Discord 24/7</title>
+<meta name="description" content="Как без своего ПК круглосуточно копить часы стрима и игры для значков Discord. Пошагово, для новичков.">
+<meta property="og:title" content="Значки Discord 24/7 без ПК">
+<meta property="og:description" content="Часы стрима и игры для значков Discord на своём сервере. Пошагово, команды копируются в один клик.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday guide for gamers, Discord's own world
+   IDEA the badge progress card from Discord profile: tiers, hours, a live bar
+   PICTURE a staircase of the eight streaming-badge tiers, height = hours, days of 24/7 under each
+   COLOUR Discord night #1e1f22 / light #f5f6fa, blurple #5865f2 lead, green = server, blurple = PC
+   TYPE Figtree 800 + Figtree, JetBrains Mono for commands
+   LAYOUT title + chips across top, staircase full width; steps as numbered rows; phone: stacked */
+:root{color-scheme:light dark;--bg:#f5f6fa;--panel:#fff;--ink:#111214;--soft:#4e5058;--line:#e1e2e8;--code:#eef0f6;--blurple:#5865f2;--live:#f23f43;--green:#1f8f4e;--gbg:#e3f6ea;--pbg:#e8eafe;--warn:#fff4d6;--warnline:#e5b100}
+@media(prefers-color-scheme:dark){:root{--bg:#1e1f22;--panel:#2b2d31;--ink:#f2f3f5;--soft:#b5bac1;--line:#3a3c42;--code:#111214;--green:#3ccf7a;--gbg:#173323;--pbg:#262a52;--warn:#3a3014;--warnline:#e5b100}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1000px;margin:0 auto}
+.hero{background:var(--blurple);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 40px)}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
+h1{font:800 clamp(34px,5.4vw,56px)/1.05 Figtree,sans-serif;letter-spacing:-.02em;margin:0;max-width:14ch}
+.lead{font-size:18px;max-width:46ch;margin:14px 0 0;color:#e4e6ff}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:8px;background:rgba(0,0,0,.22);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--live);animation:pulse 1.6s infinite}
+.dot.g{background:#57f287;animation:none}
+@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(242,63,67,0)}0%{box-shadow:0 0 0 0 rgba(242,63,67,.7)}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+.stairs{position:relative;height:clamp(300px,36vw,380px);margin-top:28px;background:rgba(0,0,0,.16);border-radius:16px}
+.stairs svg{position:absolute;inset:0;width:100%;height:100%}
+.stairs text{font-family:Figtree,sans-serif}
+h2{font:800 clamp(26px,3.4vw,34px)/1.1 Figtree,sans-serif;letter-spacing:-.02em;margin:0 0 12px}
+h3{font:800 21px/1.25 Figtree,sans-serif;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+.soft{color:var(--soft)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card b{display:block;margin-bottom:4px}
+.legend{display:flex;flex-wrap:wrap;gap:10px 22px;margin:6px 0 4px}
+.step{display:grid;grid-template-columns:64px minmax(0,1fr);gap:20px;padding-block:30px;border-top:1px solid var(--line)}
+.num{width:56px;height:56px;border-radius:16px;background:var(--blurple);color:#fff;display:grid;place-items:center;font:800 26px Figtree,sans-serif}
+.time{display:inline-block;font-size:13px;font-weight:600;color:var(--soft);margin-bottom:10px}
+.do{margin:14px 0 0;padding:0;list-style:none;counter-reset:d}
+.do>li{position:relative;padding-left:36px;margin-bottom:16px;counter-increment:d}
+.do>li::before{content:counter(d);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:var(--line);font-weight:800;font-size:13px;display:grid;place-items:center}
+.cmd{position:relative;margin:8px 0 4px}
+.where{display:inline-block;font:700 12px Figtree,sans-serif;border-radius:6px 6px 0 0;padding:3px 10px}
+.where.srv{background:var(--gbg);color:var(--green)}
+.where.pc{background:var(--pbg);color:var(--blurple)}
+.where.br{background:var(--warn);color:#8a6a00}
+.cmd pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:0 10px 10px 10px;padding:12px 104px 12px 14px;font:14px/1.55 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto;white-space:pre}
+.copy{position:absolute;top:31px;right:7px;font:700 13px Figtree,sans-serif;background:var(--blurple);color:#fff;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;min-height:34px}
+.copy:hover{filter:brightness(1.1)}
+.copy:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.copy.ok{background:#23a55a}
+code{font:14px "JetBrains Mono",ui-monospace,monospace;background:var(--code);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+kbd{font:600 13px Figtree,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;background:var(--panel);white-space:nowrap}
+.tip{border-left:4px solid var(--blurple);padding:10px 14px;background:var(--panel);border-radius:0 10px 10px 0;margin:12px 0;max-width:68ch}
+.warn{border-left-color:var(--warnline);background:var(--warn)}
+.ok-see{border-left-color:#23a55a}
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-top:10px}
+summary{cursor:pointer;padding:12px 16px;font-weight:600}
+details>div{padding:0 16px 14px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;color:var(--soft);font-weight:600;padding:10px 12px;border-bottom:2px solid var(--line)}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:600;width:40%}
+footer{color:var(--soft);font-size:14px}
+a{color:var(--blurple)}
+@media(max-width:600px){.step{grid-template-columns:1fr;gap:10px}.num{width:44px;height:44px;font-size:20px;border-radius:12px}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0;width:auto}.stack td::before{content:attr(data-l);display:block;color:var(--soft);font-size:13px;font-weight:600}}
+</style>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Значки Discord 24/7 без своего ПК</h1>
+        <p class="lead">Сервер за 6–7 $ в месяц сам копит часы стрима и игры для значков, пока ты спишь или в школе. Настройка — около часа, даже если ни разу не видел консоль.</p>
+      </div>
+      <div class="chips">
+        <span class="chip"><span class="dot"></span>Стрим идёт 24/7</span>
+        <span class="chip"><span class="dot g"></span>+1 игра каждые 10 мин</span>
+      </div>
+    </div>
+    <div class="stairs" id="stairs" role="img" aria-label="Уровни значка стриминга от 1 до 1000 часов и сколько дней их копить круглосуточно"></div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Сначала три слова, которые встретятся</h2>
+    <div class="grid3">
+      <div class="card"><b>Сервер (VPS)</b>Компьютер в интернете, который работает круглосуточно. Ты арендуешь его, как подписку.</div>
+      <div class="card"><b>SSH</b>Способ управлять сервером: пишешь команды в окне PowerShell у себя на ПК, а выполняются они на сервере.</div>
+      <div class="card"><b>VNC</b>Способ увидеть экран сервера, как демонстрацию экрана. Нужен, чтобы войти в Discord.</div>
+    </div>
+    <p style="margin-top:22px"><b>Как читать команды.</b> Над каждой командой написано, куда её вставлять:</p>
+    <div class="legend">
+      <span class="where pc" style="border-radius:6px">На ПК — в PowerShell</span>
+      <span class="where srv" style="border-radius:6px">На сервере — после входа по SSH</span>
+      <span class="where br" style="border-radius:6px">В браузере — в консоли F12</span>
+    </div>
+    <p class="soft">Жмёшь «Копировать», потом в окне PowerShell — <b>правую кнопку мыши</b>, это вставка. Потом <kbd>Enter</kbd>.</p>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <div class="tip warn"><b>Честно о рисках.</b> Это накрутка, правила Discord её не одобряют. Значок могут обнулить, в худшем случае — заблокировать аккаунт. Здесь работает официальный Discord, а не селфбот, поэтому риск ниже, но не нулевой. Делаешь на свой страх и риск.</div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Что понадобится</h2>
+    <div class="grid3">
+      <div class="card"><b>Два аккаунта Discord</b><span class="soft">Основной копит значки, второй смотрит стрим (без зрителя часы могут не идти).</span></div>
+      <div class="card"><b>Телефон с Discord</b><span class="soft">Чтобы входить по QR-коду, без ввода пароля.</span></div>
+      <div class="card"><b>Свой сервер в Discord</b><span class="soft">Создай в нём голосовой канал и назови его <code>farm</code> латиницей.</span></div>
+      <div class="card"><b>ПК с Windows</b><span class="soft">Только на время настройки. Потом можно выключить.</span></div>
+      <div class="card"><b>6–7 $ в месяц</b><span class="soft">На аренду сервера.</span></div>
+      <div class="card"><b>Аккаунт Steam</b><span class="soft">По желанию: игры для значка будут браться из твоей библиотеки.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Настройка по шагам</h2>
+
+    <div class="step"><div class="num">1</div><div>
+      <h3>Арендуй сервер</h3><span class="time">≈ 5 минут</span>
+      <p>Подойдёт любой VPS-хостинг. Ищи тариф с такими параметрами:</p>
+      <div class="scroll"><table>
+        <tr><td>Процессор</td><td>2 ядра (vCPU), лучше Ryzen или EPYC</td></tr>
+        <tr><td>Оперативка</td><td>4 ГБ — меньше не бери, Discord не влезет</td></tr>
+        <tr><td>Диск</td><td>от 20 ГБ</td></tr>
+        <tr><td>Система</td><td>Ubuntu 24.04</td></tr>
+        <tr><td>Страна</td><td>Финляндия, Германия или Нидерланды. Не Россия: там Discord заблокирован</td></tr>
+      </table></div>
+      <p style="margin-top:12px">После оплаты хостинг пришлёт <b>IP-адрес</b> (вида <code>31.76.245.12</code>), логин <code>root</code> и <b>пароль</b>.</p>
+      <div class="tip warn">Никому не показывай IP и пароль, даже на скринах в комментариях. С ними можно забрать твой сервер.</div>
+    </div></div>
+
+    <div class="step"><div class="num">2</div><div>
+      <h3>Зайди на сервер</h3><span class="time">≈ 5 минут</span>
+      <ol class="do">
+        <li>Нажми <kbd>Win</kbd>+<kbd>R</kbd>, напиши <code>powershell</code>, нажми <kbd>Enter</kbd>. Откроется синее окно.</li>
+        <li>Впиши команду, только вместо <code>IP_СЕРВЕРА</code> подставь свой IP:
+          <div class="cmd"><span class="where pc">На ПК</span><pre>ssh root@IP_СЕРВЕРА</pre></div></li>
+        <li>Спросит <code>yes/no</code> — напиши <code>yes</code> и <kbd>Enter</kbd>.</li>
+        <li>Спросит <code>password</code> — скопируй пароль от хостинга, нажми в окне <b>правую кнопку мыши</b> и <kbd>Enter</kbd>. Пароль при вводе не видно, даже звёздочек нет — это нормально.</li>
+      </ol>
+      <div class="tip ok-see"><b>Получилось, если</b> в начале строки написано <code>root@...:~#</code>. Значит, ты на сервере. Если пишет «Connection timed out» — сервер ещё запускается, подожди 5 минут и повтори.</div>
+      <p>Сразу смени пароль на свой. Первая команда придумает надёжный пароль — <b>сохрани его в заметки</b>. Вторая попросит вставить его два раза:</p>
+      <div class="cmd"><span class="where srv">На сервере</span><pre>openssl rand -base64 18</pre></div>
+      <div class="cmd"><span class="where srv">На сервере</span><pre>passwd</pre></div>
+    </div></div>
+
+    <div class="step"><div class="num">3</div><div>
+      <h3>Поставь всё одной командой</h3><span class="time">≈ 3 минуты, ждать</span>
+      <p>Скопируй и вставь. Скрипт сам поставит Discord (два штуки), виртуальный экран, картинку для стрима и все команды из этого гайда.</p>
+      <div class="cmd"><span class="where srv">На сервере</span><pre>curl -sL https://raw.githubusercontent.com/cpok66/discord-badges/main/install.sh | bash</pre></div>
+      <div class="tip ok-see"><b>Получилось, если</b> в конце написано «ГОТОВО!» и в списке состояния везде <code>[OK]</code>.</div>
+      <p class="soft">Всё это запускается само, даже после перезагрузки сервера. Проверить в любой момент: <code>farm-status</code>.</p>
+    </div></div>
+
+    <div class="step"><div class="num">4</div><div>
+      <h3>Войди в Discord и запусти стрим</h3><span class="time">≈ 15 минут</span>
+      <ol class="do">
+        <li>Открой <b>второе</b> окно PowerShell (снова <kbd>Win</kbd>+<kbd>R</kbd> → <code>powershell</code>) и подключись так. Это окно не закрывай: через него идёт картинка с сервера.
+          <div class="cmd"><span class="where pc">На ПК</span><pre>ssh -L 5900:localhost:5900 root@IP_СЕРВЕРА</pre></div></li>
+        <li>Скачай <b>TightVNC</b> с <a href="https://www.tightvnc.com/download.php">tightvnc.com</a> (Windows 64-bit). При установке выбери <b>Custom</b> и <b>сними галочку с Server</b>, оставь только Viewer. RealVNC не бери — он требует аккаунт.</li>
+        <li>Открой TightVNC Viewer. В поле Remote host впиши и нажми Connect:
+          <div class="cmd"><span class="where pc">В TightVNC</span><pre>localhost::5900</pre></div>
+          Спросит про шифрование — поставь галочку Remember и нажми <b>Connect without encryption</b>. Это безопасно: всё и так идёт через SSH.</li>
+        <li>Ты видишь экран сервера с окном Discord. Войди <b>основным</b> аккаунтом: на телефоне открой Discord → Настройки → <b>Сканировать QR-код</b> и наведи на экран ПК.</li>
+        <li>Под этим окном есть второе Discord. Нажми у первого кнопку <b>□</b> справа вверху (не «—»!) и перетащи его в сторону за верхнюю полосу. Второго окна нет? Выполни <code>systemctl restart discord-streamer</code> в первом окне PowerShell.</li>
+        <li>Во втором окне войди <b>вторым</b> аккаунтом тем же способом.</li>
+        <li>В окне основы: зайди в голосовой канал <code>farm</code> → внизу слева кнопка с монитором (демонстрация экрана) → вкладка «Приложения» → <b>STREAM</b> (цветные полосы) → качество <b>480p, 15 FPS</b> → «Начать трансляцию».</li>
+        <li>В окне второго аккаунта: зайди в тот же канал и нажми на стрим основы (красный значок «В ЭФИРЕ»).</li>
+      </ol>
+      <div class="tip ok-see"><b>Получилось, если</b> второй аккаунт видит цветную картинку с бегущими цифрами. VNC пока не закрывай — он нужен в шаге 5.</div>
+    </div></div>
+
+    <div class="step"><div class="num">5</div><div>
+      <h3>Включи автовозврат стрима</h3><span class="time">≈ 5 минут</span>
+      <p>Стрим падает, если ты зайдёшь в звонок с основы или Discord обновится. Скрипт проверяет его каждые 5 минут и ночью (с 2:00 до 8:00 по Екатеринбургу) возвращает сам. Днём не трогает, чтобы не выкидывать тебя из звонков.</p>
+      <p>Ему нужно один раз показать, где что. В первом окне PowerShell (где сервер) запусти:</p>
+      <div class="cmd"><span class="where srv">На сервере</span><pre>farm-setup</pre></div>
+      <p>Он задаст 5 вопросов. Каждый раз делай одно и то же: <b>навёл мышку в VNC → нажал <kbd>Enter</kbd> в PowerShell → кликнул в VNC</b>. Сначала он спросит, где окно основы, потом попросит выйти из канала и показать канал <code>farm</code>, кнопку демонстрации, плитку STREAM и кнопку «Начать трансляцию».</p>
+      <div class="tip">Чтобы переключиться в PowerShell и не сдвинуть мышку в VNC, жми <kbd>Alt</kbd>+<kbd>Tab</kbd>.</div>
+      <p>После этого снова открой стрим со второго аккаунта. Всё — VNC и оба окна PowerShell можно закрывать.</p>
+    </div></div>
+
+    <div class="step"><div class="num">6</div><div>
+      <h3>Накрутка игр для значка</h3><span class="time">≈ 10 минут</span>
+      <p>Скрипт по очереди «запускает» игры по 10 минут, и Discord засчитывает их в значок за игры. Лучше всего брать игры из твоей библиотеки Steam — тогда это будут нормальные игры, а не мусор.</p>
+      <ol class="do">
+        <li><b>Список твоих игр Steam</b> (можно пропустить — тогда скрипт возьмёт игры сам). В браузере на ПК войди в Steam, открой профиль → «Игры» → «Все игры». Нажми <kbd>F12</kbd>, сверху выбери вкладку <b>Console</b>, вставь строку и нажми <kbd>Enter</kbd>:
+          <div class="cmd"><span class="where br">В браузере, консоль F12</span><pre>copy([...new Set([...document.querySelectorAll('a[href*="/app/"]')].map(a=>a.href.match(/app\/(\d+)/)[1]))].join('\n'))</pre></div>
+          Браузер ругается и не даёт вставить? Напиши в консоли <code>allow pasting</code>, <kbd>Enter</kbd>, и вставь ещё раз. Список скопировался — переходи дальше.</li>
+        <li>На сервере открой файл, вставь туда список правой кнопкой мыши и сохрани: <kbd>Ctrl</kbd>+<kbd>O</kbd>, <kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>.
+          <div class="cmd"><span class="where srv">На сервере</span><pre>nano /root/steam_owned.txt</pre></div></li>
+        <li>Проверь, сколько твоих игр знает Discord:
+          <div class="cmd"><span class="where srv">На сервере</span><pre>fake-game library</pre></div></li>
+        <li><b>Игры, в которые ты уже играл</b>, второй раз не засчитаются. Чтобы не тратить на них время, впиши их названия по одному на строку (список — в Discord: Настройки → «Зарегистрированные игры»). Можно пропустить.
+          <div class="cmd"><span class="where srv">На сервере</span><pre>nano /root/fakegames_played.txt</pre></div></li>
+        <li>Запускай. Это работает в фоне, окно можно закрыть:
+          <div class="cmd"><span class="where srv">На сервере</span><pre>fake-game start</pre></div></li>
+      </ol>
+      <div class="tip ok-see"><b>Получилось, если</b> через минуту у тебя в профиле Discord видно «Играет в …». Проверить с сервера: <code>fake-game status</code>.</div>
+      <div class="tip">По умолчанию — 25 игр по 10 минут (около 4 часов) за запуск. Не гони сотню за раз: лучше запускать раз в день.</div>
+    </div></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Если что-то пошло не так</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Что видишь</th><th>Что делать</th></tr></thead>
+      <tbody id="errs"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Шпаргалка команд</h2>
+    <p class="soft">Все вводятся на сервере, после <code>ssh root@IP_СЕРВЕРА</code>.</p>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Что сделать</th><th>Команда</th></tr></thead>
+      <tbody id="cmds"></tbody>
+    </table></div>
+    <details><summary>Что именно делают скрипты (для любопытных)</summary><div>
+      <p>Все файлы открыты, их можно прочитать до запуска: <a href="https://github.com/cpok66/discord-badges">github.com/cpok66/discord-badges</a>.</p>
+      <p><code>install.sh</code> ставит Xvfb (виртуальный экран), Openbox (окна), x11vnc (VNC только для localhost, снаружи закрыт), mpv (тестовая картинка STREAM) и два Discord под пользователями <code>streamer</code> и <code>viewer</code> как службы systemd.</p>
+      <p><code>stream-fix</code> раз в 5 минут смотрит в логах Discord, идёт ли стрим, и ночью кликает по запомненным точкам через xdotool. <code>fake-game</code> копирует <code>/bin/sleep</code> под именем процесса игры из официального списка Discord и держит его 10 минут.</p>
+      <p>Ни пароли, ни токены скрипты никуда не отправляют.</p>
+    </div></details>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">Делаешь на свой страх и риск. Никому не давай IP, пароль от сервера и токены — даже авторам гайдов.</div></footer>
+
+<script>
+{
+const tiers=[["Начинающий",1,"#c9d4e6"],["Любитель",5,"#a6d86b"],["Активный",20,"#57e389"],["Инфлюэнсер",75,"#3ee0e8"],["Трендсеттер",150,"#2aa3b8"],["Кумир",300,"#4a7be0"],["Звезда",500,"#9b6bf2"],["Сенсация",1000,"#e0409a"]];
+const days=h=>h<24?h+" ч":Math.round(h/24)+" дн.";
+const box=document.getElementById("stairs");
+const mon=(x,y,s,c)=>`<g transform="translate(${x},${y}) scale(${s})"><rect x="-20" y="-30" width="40" height="28" rx="4" fill="#1e1f22"/><rect x="-16" y="-26" width="32" height="20" rx="2" fill="${c}"/><rect x="-12" y="-23" width="10" height="5" rx="1" fill="#fff" opacity=".55"/><rect x="-4" y="-2" width="8" height="6" fill="#1e1f22"/><rect x="-12" y="3" width="24" height="4" rx="2" fill="#1e1f22"/></g>`;
+const draw=()=>{
+  const W=box.clientWidth,H=box.clientHeight,n=tiers.length,narrow=W<560;
+  const top=58,bot=narrow?58:64,lx=12,rx=12,cw=(W-lx-rx)/n,mx=Math.sqrt(1000);
+  let s="";
+  tiers.forEach(([name,h,c],i)=>{
+    const hh=Math.max(10,(H-top-bot)*Math.sqrt(h)/mx),x=lx+i*cw,y=H-bot-hh,cx=x+cw/2;
+    s+=`<rect x="${x+2}" y="${y}" width="${cw-4}" height="${hh}" rx="6" fill="${c}" opacity="${i<4?.95:.6}"/>`;
+    s+=mon(cx,y-6,narrow?.7:1,c);
+    s+=`<text x="${cx}" y="${H-bot+22}" text-anchor="middle" fill="#fff" font-size="${narrow?11:14}" font-weight="800">${h} ч</text>`;
+    s+=`<text x="${cx}" y="${H-bot+40}" text-anchor="middle" fill="#dfe2ff" font-size="${narrow?10:13}">${narrow&&i%2?"":days(h)}</text>`;
+    if(!narrow)s+=`<text x="${cx}" y="${H-8}" text-anchor="middle" fill="#cfd3ff" font-size="12">${name}</text>`;
+  });
+  s+=`<text x="${lx+6}" y="24" fill="#fff" font-size="${narrow?13:15}" font-weight="600">Уровни значка стриминга и сколько дней копить 24/7</text>`;
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+};
+const ro=new ResizeObserver(draw);ro.observe(box);
+
+const errs=[
+["«The term 'ssh' / 'apt' / 'systemctl' is not recognized»","Ты вставил команду не туда. Команды «На сервере» работают только после входа: в начале строки должно быть <code>root@...:~#</code>."],
+["«Connection timed out»","Сервер ещё запускается — подожди 5–10 минут. Не помогло — включи VPN и попробуй снова."],
+["«Connection closed by remote host»","Сервер перезагрузился. Просто подключись снова, всё запустится само."],
+["«Permission denied» при вводе пароля","Пароль не тот. Вставляй правой кнопкой мыши, без пробела в конце. После шага 2 пароль — твой новый."],
+["Ctrl+V не вставляет","В PowerShell вставка — правая кнопка мыши."],
+["Застрял в редакторе nano","Сохранить и выйти: <kbd>Ctrl</kbd>+<kbd>O</kbd>, <kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>. Раскладка должна быть английской. Спрашивает «Save modified buffer?» — нажми Y."],
+["В farm-status есть [!!]","Перезапусти: <code>systemctl restart discord-streamer discord-viewer</code>. Не помогло — перезагрузи сервер: <code>reboot</code>."],
+["RealVNC просит войти в аккаунт","Возьми TightVNC Viewer, ему аккаунт не нужен."],
+["VNC пишет «connection interrupted»","Закрылось окно PowerShell с <code>ssh -L ...</code>. Открой его снова. На сервере ничего не сломалось."],
+["Видно только одно окно Discord","Выполни <code>systemctl restart discord-streamer</code> — второе окно вылезет поверх."],
+["В профиле нет «Играет в …»","Discord на сервере должен быть запущен и залогинен основой. Запусти ещё раз <code>farm-setup</code> — он заново запомнит, где основа."],
+["Часы в значке не растут","Discord обновляет значки с задержкой, иногда раз в сутки. Убедись, что второй аккаунт смотрит стрим."]];
+document.getElementById("errs").innerHTML=errs.map(([a,b])=>`<tr><td data-l="Что видишь">${a}</td><td data-l="Что делать">${b}</td></tr>`).join("");
+
+const cmds=[
+["Проверить, что всё работает","farm-status"],
+["Вернуть стрим после звонка","stream-fix"],
+["Заново показать, где что (после обновления Discord)","farm-setup"],
+["Запустить накрутку игр","fake-game start"],
+["Во что сейчас «играет»","fake-game status"],
+["Остановить накрутку игр","fake-game stop"],
+["Перезапустить оба Discord","systemctl restart discord-streamer discord-viewer"]];
+document.getElementById("cmds").innerHTML=cmds.map(([a,b])=>`<tr><td data-l="Что сделать">${a}</td><td data-l="Команда"><code>${b}</code></td></tr>`).join("");
+
+document.querySelectorAll(".cmd").forEach(c=>{
+  const b=document.createElement("button");b.className="copy";b.type="button";b.textContent="Копировать";
+  b.addEventListener("click",async()=>{
+    const t=c.querySelector("pre").textContent;
+    try{await navigator.clipboard.writeText(t);b.textContent="Скопировано";b.classList.add("ok")}
+    catch(e){const r=document.createRange();r.selectNodeContents(c.querySelector("pre"));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="Выделено — Ctrl+C"}
+    setTimeout(()=>{b.textContent="Копировать";b.classList.remove("ok")},2000);
+  });
+  c.appendChild(b);
+});
+}
+</script>
+</body>
+</html>
