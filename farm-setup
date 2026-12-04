@@ -74,8 +74,8 @@ setup_main() {
 
 setup_viewer() {
   # shellcheck disable=SC1090
-  source "$CONF"
-  if [ -z "$ALT_USER" ]; then echo "Сначала запусти просто farm-setup"; exit 1; fi
+  [ -f "$CONF" ] && source "$CONF"
+  if [ -z "$ALT_USER" ]; then echo "Основа ещё не настроена. Запусти просто: farm-setup"; exit 1; fi
   WIN=$(find_win "$ALT_USER")
   if [ -z "$WIN" ]; then echo "Окно Discord альта не найдено. Проверь: systemctl status $ALT_SERVICE"; exit 1; fi
   wmctrl -i -r "$WIN" -b add,maximized_vert,maximized_horz 2>/dev/null
