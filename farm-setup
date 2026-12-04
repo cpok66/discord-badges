@@ -30,8 +30,10 @@ find_win() {  # find_win USER — окно Discord этого пользоват
 
 setup_main() {
   echo "=== Шаг 1 из 3: какое окно Discord — основа ==="
-  ask "Наведи мышку на окно Discord, где вошёл ОСНОВНОЙ аккаунт"
+  ask "КЛИКНИ в VNC по окну Discord, где вошёл ОСНОВНОЙ аккаунт (например, по пустому месту сверху, у названия сервера), и оставь мышку там"
   PID=$(xdotool getwindowpid "$WINDOW" 2>/dev/null)
+  # под курсором бывает рамка окна без PID — тогда берём активное окно
+  [ -z "$PID" ] && { WINDOW=$(xdotool getactivewindow 2>/dev/null); PID=$(xdotool getwindowpid "$WINDOW" 2>/dev/null); }
   USER_OF=$(ps -o user= -p "$PID" 2>/dev/null | tr -d ' ')
   if [ "$USER_OF" != "viewer" ] && [ "$USER_OF" != "streamer" ]; then
     echo "Не понял, что это за окно. Наведи точно на окно Discord и запусти farm-setup ещё раз."
