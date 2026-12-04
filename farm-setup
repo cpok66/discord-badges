@@ -1,6 +1,8 @@
 #!/bin/bash
-# farm-setup — один раз показать скрипту, где основа и куда нажимать.
+# farm-setup — один раз показать скрипту, где основа, где альт и куда нажимать.
 # Запускать, когда открыт VNC.
+#   farm-setup          — настроить всё (основа + альт)
+#   farm-setup viewer   — перенастроить только альта (зрителя)
 
 export DISPLAY=:1
 CONF=/etc/farm.conf
@@ -13,46 +15,97 @@ ask() {
   eval "$(xdotool getmouselocation --shell)"
 }
 
-echo "=== Шаг 1 из 2: какое окно Discord — основа ==="
-ask "Наведи мышку на окно Discord, где вошёл ОСНОВНОЙ аккаунт"
-PID=$(xdotool getwindowpid "$WINDOW" 2>/dev/null)
-USER_OF=$(ps -o user= -p "$PID" 2>/dev/null | tr -d ' ')
-if [ "$USER_OF" != "viewer" ] && [ "$USER_OF" != "streamer" ]; then
-  echo "Не понял, что это за окно. Наведи точно на окно Discord и запусти farm-setup ещё раз."
-  exit 1
-fi
-echo "    Понял: основа в окне «$USER_OF»."
+set_conf() {  # set_conf KEY VALUE — записать или заменить строку в конфиге
+  touch "$CONF"
+  sed -i "/^$1=/d" "$CONF"
+  echo "$1=$2" >> "$CONF"
+}
 
-cat > "$CONF" <<EOF
-MAIN_USER=$USER_OF
-MAIN_SERVICE=discord-$USER_OF
-EOF
+find_win() {  # find_win USER — окно Discord этого пользователя
+  local pids
+  pids=$(pgrep -u "$1" -f '[Dd]iscord' | tr '\n' '|' | sed 's/|$//')
+  [ -z "$pids" ] && return 1
+  wmctrl -lp | awk -v re="^(${pids})$" '$3 ~ re && /Discord/ {print $1}' | head -1
+}
 
-wmctrl -i -r "$WINDOW" -b add,maximized_vert,maximized_horz 2>/dev/null
-wmctrl -i -a "$WINDOW" 2>/dev/null
+setup_main() {
+  echo "=== Шаг 1 из 3: какое окно Discord — основа ==="
+  ask "Наведи мышку на окно Discord, где вошёл ОСНОВНОЙ аккаунт"
+  PID=$(xdotool getwindowpid "$WINDOW" 2>/dev/null)
+  USER_OF=$(ps -o user= -p "$PID" 2>/dev/null | tr -d ' ')
+  if [ "$USER_OF" != "viewer" ] && [ "$USER_OF" != "streamer" ]; then
+    echo "Не понял, что это за окно. Наведи точно на окно Discord и запусти farm-setup ещё раз."
+    exit 1
+  fi
+  if [ "$USER_OF" = "streamer" ]; then ALT=viewer; else ALT=streamer; fi
+  echo "    Понял: основа в окне «$USER_OF», альт в окне «$ALT»."
+
+  : > "$CONF"
+  set_conf MAIN_USER "$USER_OF"
+  set_conf MAIN_SERVICE "discord-$USER_OF"
+  set_conf ALT_USER "$ALT"
+  set_conf ALT_SERVICE "discord-$ALT"
+
+  wmctrl -i -r "$WINDOW" -b add,maximized_vert,maximized_horz 2>/dev/null
+  wmctrl -i -a "$WINDOW" 2>/dev/null
+
+  echo ""
+  echo "=== Шаг 2 из 3: куда нажимать основе, чтобы включить стрим ==="
+  echo "Окно основы развернулось на весь экран."
+  echo "Если основа сейчас в голосовом канале — выйди из него (красная трубка внизу слева)."
+  echo "Дальше каждый раз: навёл мышку → Enter здесь → сам кликнул в VNC."
+
+  ask "Голосовой канал farm в списке каналов"
+  set_conf VOICE_X "$X"; set_conf VOICE_Y "$Y"
+  echo "    Запомнил. Теперь кликни по каналу в VNC."
+
+  ask "Кнопка демонстрации экрана (монитор внизу слева)"
+  set_conf SHARE_X "$X"; set_conf SHARE_Y "$Y"
+  echo "    Запомнил. Теперь кликни по ней в VNC."
+
+  ask "Плитка окна STREAM (цветная картинка), не окно Discord"
+  set_conf TILE_X "$X"; set_conf TILE_Y "$Y"
+  echo "    Запомнил. Теперь кликни по ней в VNC."
+
+  ask "Кнопка «Начать трансляцию» (если её нет, наведи туда же, на STREAM)"
+  set_conf GOLIVE_X "$X"; set_conf GOLIVE_Y "$Y"
+  echo "    Запомнил. Кликни по ней в VNC. Стрим должен пойти."
+}
+
+setup_viewer() {
+  # shellcheck disable=SC1090
+  source "$CONF"
+  if [ -z "$ALT_USER" ]; then echo "Сначала запусти просто farm-setup"; exit 1; fi
+  WIN=$(find_win "$ALT_USER")
+  if [ -z "$WIN" ]; then echo "Окно Discord альта не найдено. Проверь: systemctl status $ALT_SERVICE"; exit 1; fi
+  wmctrl -i -r "$WIN" -b add,maximized_vert,maximized_horz 2>/dev/null
+  wmctrl -i -a "$WIN" 2>/dev/null
+
+  echo ""
+  echo "=== Шаг 3 из 3: альт-зритель ==="
+  echo "Теперь на весь экран окно АЛЬТА."
+  echo "Значок даёт часы, только если в войсе есть кто-то кроме тебя. Это и будет альт."
+  echo "Если альт сейчас в войсе — выйди из него (красная трубка внизу слева)."
+
+  ask "Голосовой канал farm в списке каналов (в окне альта)"
+  set_conf VIEW_VOICE_X "$X"; set_conf VIEW_VOICE_Y "$Y"
+  echo "    Запомнил. Кликни по каналу в VNC и подожди пару секунд."
+
+  ask "Кнопка «Смотреть стрим» на плитке стрима основы"
+  set_conf WATCH_X "$X"; set_conf WATCH_Y "$Y"
+  echo "    Запомнил. Кликни по ней в VNC. Альт должен увидеть цветную картинку."
+
+  # возвращаем наверх окно основы
+  MW=$(find_win "$MAIN_USER"); [ -n "$MW" ] && wmctrl -i -a "$MW" 2>/dev/null
+}
+
+case "$1" in
+  viewer) setup_viewer ;;
+  *) setup_main; setup_viewer ;;
+esac
 
 echo ""
-echo "=== Шаг 2 из 2: куда нажимать, чтобы включить стрим ==="
-echo "Окно основы развернулось на весь экран."
-echo "Если основа сейчас в голосовом канале — выйди из него (красная трубка внизу слева)."
-echo "Дальше каждый раз: навёл мышку → Enter здесь → сам кликнул в VNC."
-
-ask "Голосовой канал farm в списке каналов"
-echo "VOICE_X=$X" >> "$CONF"; echo "VOICE_Y=$Y" >> "$CONF"
-echo "    Запомнил. Теперь кликни по каналу в VNC."
-
-ask "Кнопка демонстрации экрана (монитор внизу слева)"
-echo "SHARE_X=$X" >> "$CONF"; echo "SHARE_Y=$Y" >> "$CONF"
-echo "    Запомнил. Теперь кликни по ней в VNC."
-
-ask "Плитка окна STREAM (цветная картинка), не окно Discord"
-echo "TILE_X=$X" >> "$CONF"; echo "TILE_Y=$Y" >> "$CONF"
-echo "    Запомнил. Теперь кликни по ней в VNC."
-
-ask "Кнопка «Начать трансляцию» (если её нет, наведи туда же, на STREAM)"
-echo "GOLIVE_X=$X" >> "$CONF"; echo "GOLIVE_Y=$Y" >> "$CONF"
-echo "    Запомнил. Кликни по ней в VNC."
-
-echo ""
-echo "Готово! Теперь стрим будет возвращаться сам (ночью), а днём — командой: stream-fix"
-echo "Не забудь со второго аккаунта открыть стрим, если он закрылся."
+echo "Готово! Теперь скрипт сам следит, чтобы альт был в войсе и смотрел стрим,"
+echo "а стрим основы возвращает ночью. Днём вернуть стрим: stream-fix"
+echo "Важно: на ОСНОВЕ в Настройки → Данные и конфиденциальность должна быть включена"
+echo "«Использовать данные для персонализации», иначе часы в значок не идут."

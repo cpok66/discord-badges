@@ -9,7 +9,8 @@ ok discord-streamer "Discord №1"
 ok discord-viewer "Discord №2"
 ok stream-fix.timer "Автопроверка стрима"
 if [ -f /etc/farm.conf ] && grep -q GOLIVE_X /etc/farm.conf; then
-  echo "  Стрим: $(stream-fix status)"
+  stream-fix status | sed 's/^/  Стрим: /'
+  grep -q WATCH_X /etc/farm.conf || echo "  [!!]  Альт не настроен — запусти: farm-setup viewer"
 else
   echo "  Стрим: ещё не настроен (шаг 5, команда farm-setup)"
 fi
@@ -17,5 +18,10 @@ if systemctl is-active --quiet fakegames; then
   echo "  Игры: $(journalctl -u fakegames -n 1 --no-pager -o cat)"
 else
   echo "  Игры: накрутка не запущена (fake-game start)"
+fi
+if systemctl is-active --quiet fakehours; then
+  echo "  Часы в игре: идут ($(cat /etc/fakehours.game))"
+else
+  echo "  Часы в игре: выключены (fake-game hours)"
 fi
 echo "Память: $(free -h | awk '/Mem:/{print $3" из "$2}')"

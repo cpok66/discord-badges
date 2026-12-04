@@ -1,6 +1,7 @@
 #!/bin/bash
-# stream-fix              — вернуть стрим прямо сейчас
-# stream-fix status       — идёт ли стрим
+# stream-fix              — вернуть стрим основы и зрителя-альта прямо сейчас
+# stream-fix viewer       — вернуть только альта (зайти в войс и открыть стрим)
+# stream-fix status       — идёт ли стрим и смотрит ли его альт
 # stream-fix check        — проверка (её запускает таймер каждые 5 минут)
 # Настройка кликов делается командой farm-setup.
 
@@ -9,54 +10,96 @@ CONF=/etc/farm.conf
 CHANNEL_SEARCH="farm"   # название голосового канала (латиницей)
 NIGHT_FROM=21           # ночь по UTC: 21:00-03:00 UTC = 02:00-08:00 по Екатеринбургу
 NIGHT_TO=3
+VIEWER_PAUSE=1800       # не чинить альта чаще, чем раз в 30 минут
+STAMP=/run/stream-fix-viewer.last
 
 MAIN_USER=viewer
 MAIN_SERVICE=discord-viewer
+ALT_USER=streamer
+ALT_SERVICE=discord-streamer
+# shellcheck disable=SC1090
 [ -f "$CONF" ] && source "$CONF"
 
-find_win() {
+find_win() {  # find_win USER
   local pids
-  pids=$(pgrep -u "$MAIN_USER" -f '[Dd]iscord' | tr '\n' '|' | sed 's/|$//')
+  pids=$(pgrep -u "$1" -f '[Dd]iscord' | tr '\n' '|' | sed 's/|$//')
   [ -z "$pids" ] && return 1
   wmctrl -lp | awk -v re="^(${pids})$" '$3 ~ re && /Discord/ {print $1}' | head -1
 }
 
-is_streaming() {
-  journalctl -u "$MAIN_SERVICE" --since "3 min ago" --no-pager 2>/dev/null \
+has_stream_log() {  # has_stream_log SERVICE — в логах Discord есть живое соединение стрима
+  journalctl -u "$1" --since "3 min ago" --no-pager 2>/dev/null \
     | grep -q 'RTCControlSocket(stream)'
 }
 
-prepare_win() {
-  WIN=$(find_win)
-  if [ -z "$WIN" ]; then echo "Окно Discord основы не найдено"; exit 1; fi
+is_streaming() { has_stream_log "$MAIN_SERVICE"; }
+is_watching()  { has_stream_log "$ALT_SERVICE"; }
+
+raise_win() {  # raise_win USER — развернуть и вытащить наверх окно
+  WIN=$(find_win "$1")
+  if [ -z "$WIN" ]; then echo "Окно Discord ($1) не найдено"; return 1; fi
   wmctrl -i -r "$WIN" -b add,maximized_vert,maximized_horz
   wmctrl -i -a "$WIN"
   sleep 1
 }
 
-run_fix() {
-  if [ -z "$GOLIVE_X" ]; then echo "Сначала запусти: farm-setup"; exit 1; fi
-  prepare_win
+join_voice() {  # join_voice X Y
   xdotool key ctrl+k; sleep 1
   xdotool type --delay 100 "$CHANNEL_SEARCH"; sleep 1
   xdotool key Return; sleep 3
-  xdotool mousemove "$VOICE_X" "$VOICE_Y" click 1; sleep 5
+  xdotool mousemove "$1" "$2" click 1; sleep 5
+}
+
+fix_main() {
+  if [ -z "$GOLIVE_X" ]; then echo "Сначала запусти: farm-setup"; exit 1; fi
+  raise_win "$MAIN_USER" || exit 1
+  join_voice "$VOICE_X" "$VOICE_Y"
   xdotool mousemove "$SHARE_X" "$SHARE_Y" click 1; sleep 3
   xdotool mousemove "$TILE_X" "$TILE_Y" click 1; sleep 2
   xdotool mousemove "$GOLIVE_X" "$GOLIVE_Y" click 1; sleep 20
-  if is_streaming; then echo "Стрим идёт"; else echo "Не получилось, проверь через VNC"; fi
+  if is_streaming; then echo "Стрим идёт"; else echo "Стрим не пошёл, проверь через VNC"; fi
+}
+
+fix_viewer() {
+  if [ -z "$WATCH_X" ]; then echo "Альт не настроен, запусти: farm-setup viewer"; return 1; fi
+  date +%s > "$STAMP"
+  raise_win "$ALT_USER" || return 1
+  join_voice "$VIEW_VOICE_X" "$VIEW_VOICE_Y"
+  xdotool mousemove "$WATCH_X" "$WATCH_Y" click 1; sleep 15
+  raise_win "$MAIN_USER" >/dev/null 2>&1
+  if is_watching; then echo "Альт смотрит стрим"; else echo "Альт не открыл стрим, проверь через VNC"; fi
+}
+
+viewer_paused() {
+  [ -f "$STAMP" ] || return 1
+  [ $(( $(date +%s) - $(cat "$STAMP") )) -lt "$VIEWER_PAUSE" ]
 }
 
 case "$1" in
-  status) is_streaming && echo "Стрим идёт" || echo "Стрима нет" ;;
+  status)
+    is_streaming && echo "Стрим идёт" || echo "Стрима нет"
+    is_watching  && echo "Альт смотрит" || echo "Альт не смотрит (часы в значок не идут!)"
+    ;;
+  viewer) fix_viewer ;;
   check)
     [ -n "$GOLIVE_X" ] || exit 0
-    is_streaming && exit 0
-    h=$((10#$(date -u +%H)))
-    if [ "$h" -ge "$NIGHT_FROM" ] || [ "$h" -lt "$NIGHT_TO" ]; then
-      echo "Стрим упал, возвращаю"
-      run_fix
+    if ! is_streaming; then
+      h=$((10#$(date -u +%H)))
+      if [ "$h" -ge "$NIGHT_FROM" ] || [ "$h" -lt "$NIGHT_TO" ]; then
+        echo "Стрим упал, возвращаю"
+        fix_main
+      else
+        exit 0   # днём основу не трогаем: вдруг ты сам в звонке
+      fi
+    fi
+    # альта можно чинить в любое время, им никто не пользуется
+    if is_streaming && ! is_watching && [ -n "$WATCH_X" ] && ! viewer_paused; then
+      echo "Альт не смотрит стрим, возвращаю"
+      fix_viewer
     fi
     ;;
-  *) run_fix ;;
+  *)
+    fix_main
+    is_watching || fix_viewer
+    ;;
 esac

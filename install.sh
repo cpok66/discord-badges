@@ -127,8 +127,8 @@ RestartSec=10
 WantedBy=multi-user.target
 EOF
 
-echo "=== 5. Ставлю команды stream-fix, farm-setup, fake-game, farm-status ==="
-for f in stream-fix farm-setup fake-game farm-status; do
+echo "=== 5. Ставлю команды stream-fix, farm-setup, fake-game, farm-status, farm-update ==="
+for f in stream-fix farm-setup fake-game farm-status farm-update; do
   curl -fsSL "$RAW/$f" -o "/usr/local/bin/$f"
   sed -i 's/\r$//' "/usr/local/bin/$f"
   chmod +x "/usr/local/bin/$f"

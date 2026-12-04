@@ -9,6 +9,10 @@
 #   fake-game status                     — во что сейчас «играет»
 #   fake-game stop                       — остановить накрутку
 #
+#   fake-game hours ["<название>"]       — часы для значка «Время в играх»: одна игра 24/7
+#                                          (без названия берётся игра из библиотеки Steam)
+#   fake-game hours stop                 — остановить часы
+#
 # Список игр берётся у самого Discord (то, что он умеет распознавать).
 
 import json, os, pwd, sys, time, shutil, subprocess, urllib.request
@@ -30,6 +34,8 @@ def _main_user():
 RUN_AS = _main_user()   # пользователь, под которым запущен Discord ОСНОВЫ (из /etc/farm.conf)
 OWNED = "/root/steam_owned.txt"        # appid игр из твоей библиотеки Steam (по одному на строку)
 URL = "https://discord.com/api/v9/applications/detectable"
+HOURS_GAME = "/etc/fakehours.game"     # во что «играть» 24/7 для часов
+HOURS_UNIT = "/etc/systemd/system/fakehours.service"
 
 
 def load():
@@ -148,7 +154,18 @@ def main():
         return
 
     if cmd == "status":
+        print("Накрутка игр (значок за количество):")
         subprocess.run(["journalctl", "-u", "fakegames", "-n", "3", "--no-pager", "-o", "cat"])
+        print("\nЧасы (значок «Время в играх»):")
+        if subprocess.run(["systemctl", "is-active", "--quiet", "fakehours"]).returncode == 0:
+            print("  идут, игра:", open(HOURS_GAME).read().strip())
+        else:
+            print("  выключены (fake-game hours)")
+        return
+
+    if cmd == "hours" and len(sys.argv) > 2 and sys.argv[2] == "stop":
+        subprocess.run(["systemctl", "disable", "--now", "fakehours"], stderr=subprocess.DEVNULL)
+        print("Часы остановлены")
         return
 
     apps = load()
@@ -169,6 +186,50 @@ def main():
         print(f"Игр в библиотеке Steam: {len(owned)}, из них Discord знает: {len(found)}")
         for a in found:
             print(" -", a["name"])
+
+    elif cmd == "hours":
+        if len(sys.argv) > 2:
+            res = find(apps, " ".join(sys.argv[2:]))
+            if not res:
+                print("Игра не найдена, попробуй fake-game search")
+                return
+            game = res[0]
+        else:
+            game = next(candidates(apps, owned_appids()), None)
+            if game is None:
+                print("Не нашёл подходящую игру, укажи сам: fake-game hours \"Название\"")
+                return
+        if not (exes(game, "linux") or exes(game, "win32")):
+            print(f"У «{game['name']}» нет известного процесса, выбери другую игру")
+            return
+        with open(HOURS_GAME, "w") as f:
+            f.write(game["name"] + "\n")
+        with open(HOURS_UNIT, "w") as f:
+            f.write(f"""[Unit]
+Description=Discord game hours (fake-game)
+After=discord-streamer.service discord-viewer.service
+
+[Service]
+ExecStart={os.path.abspath(sys.argv[0])} hours-run
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target
+""")
+        subprocess.run(["systemctl", "daemon-reload"])
+        subprocess.run(["systemctl", "enable", "fakehours"], stderr=subprocess.DEVNULL)
+        subprocess.run(["systemctl", "restart", "fakehours"])
+        print(f"Часы пошли: «{game['name']}» 24/7, переживает перезагрузку сервера.")
+        print("Остановить: fake-game hours stop")
+
+    elif cmd == "hours-run":
+        name = open(HOURS_GAME).read().strip()
+        res = [a for a in apps if a.get("name") == name] or find(apps, name)
+        if not res:
+            print("Игра пропала из списка Discord:", name)
+            sys.exit(1)
+        play(res[0], 0)
 
     elif cmd == "run":
         res = find(apps, sys.argv[2])
