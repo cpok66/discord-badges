@@ -1,5 +1,5 @@
 #!/bin/bash
-# Значки Discord 24/7 — установка одной командой (Ubuntu 24.04, запускать от root):
+# Значок стриминга Discord 24/7 (версия 2: личный звонок) — установка одной командой (Ubuntu 24.04, запускать от root):
 #   curl -sL https://raw.githubusercontent.com/cpok66/discord-badges/main/install.sh | bash
 set -e
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
@@ -8,9 +8,19 @@ RAW=https://raw.githubusercontent.com/cpok66/discord-badges/main
 if [ "$(id -u)" != "0" ]; then echo "Запусти от root (зайди на сервер как root@...)"; exit 1; fi
 
 echo ""
+echo "=== 0. Убираю старую версию (накрутка игр, старый автопилот) ==="
+systemctl disable --now fakegames fakehours stream-fix.timer stream-fix.service >/dev/null 2>&1 || true
+rm -f /etc/systemd/system/fakegames.service /etc/systemd/system/fakehours.service
+rm -f /usr/local/bin/fake-game /etc/fakehours.game /etc/farm.conf /run/stream-fix-viewer.last
+rm -rf /opt/fakegames /root/detectable.json /root/fakegames_done.txt /root/fakegames_played.txt
+pkill -f /opt/fakegames 2>/dev/null || true
+systemctl daemon-reload
+echo "    Готово. Входы в Discord остались, заново логиниться не нужно."
+
+echo ""
 echo "=== 1. Ставлю нужные программы (пара минут) ==="
 apt-get update -qq
-apt-get install -y -qq xvfb x11vnc openbox mpv wget curl dbus-x11 x11-xserver-utils xdotool wmctrl python3 >/dev/null
+apt-get install -y -qq xvfb x11vnc openbox mpv wget curl dbus-x11 x11-xserver-utils xdotool wmctrl iptables >/dev/null
 
 echo "=== 2. Ставлю Discord ==="
 wget -q -O /tmp/discord.deb "https://discord.com/api/download?platform=linux&format=deb"
@@ -127,8 +137,8 @@ RestartSec=10
 WantedBy=multi-user.target
 EOF
 
-echo "=== 5. Ставлю команды stream-fix, farm-setup, fake-game, farm-status, farm-update ==="
-for f in stream-fix farm-setup fake-game farm-status farm-update; do
+echo "=== 5. Ставлю команды stream-fix, farm-setup, farm-status, farm-update ==="
+for f in stream-fix farm-setup farm-status farm-update; do
   curl -fsSL "$RAW/$f" -o "/usr/local/bin/$f"
   sed -i 's/\r$//' "/usr/local/bin/$f"
   chmod +x "/usr/local/bin/$f"
@@ -157,10 +167,11 @@ EOF
 
 echo "=== 6. Запускаю ==="
 systemctl daemon-reload
-systemctl enable --now xvfb openbox x11vnc stream-video discord-streamer discord-viewer stream-fix.timer >/dev/null 2>&1
+systemctl enable --now xvfb openbox x11vnc stream-video discord-streamer discord-viewer stream-fix.timer
+systemctl restart stream-video >/dev/null 2>&1
 
 sleep 3
 echo ""
 farm-status
 echo ""
-echo "ГОТОВО! Теперь открой экран сервера через VNC — дальше по гайду, шаг 4."
+echo "ГОТОВО! Теперь открой экран сервера через VNC и запусти: farm-setup"

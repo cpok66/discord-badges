@@ -1,27 +1,17 @@
 #!/bin/bash
 # farm-status — всё ли работает
 ok(){ systemctl is-active --quiet "$1" && echo "  [OK]  $2" || echo "  [!!]  $2 — НЕ работает"; }
-echo "Состояние фермы:"
+echo "Состояние (стрим в личном звонке):"
 ok xvfb "Виртуальный экран"
 ok x11vnc "VNC (экран через SSH)"
 ok stream-video "Картинка STREAM"
 ok discord-streamer "Discord №1"
 ok discord-viewer "Discord №2"
-ok stream-fix.timer "Автопроверка стрима"
+ok stream-fix.timer "Автопроверка раз в 5 минут"
 if [ -f /etc/farm.conf ] && grep -q GOLIVE_X /etc/farm.conf; then
-  stream-fix status | sed 's/^/  Стрим: /'
-  grep -q WATCH_X /etc/farm.conf || echo "  [!!]  Альт не настроен — запусти: farm-setup viewer"
+  echo "  Проверяю звонок 15 секунд..."
+  stream-fix status | sed 's/^/  /'
 else
-  echo "  Стрим: ещё не настроен (шаг 5, команда farm-setup)"
-fi
-if systemctl is-active --quiet fakegames; then
-  echo "  Игры: $(journalctl -u fakegames -n 1 --no-pager -o cat)"
-else
-  echo "  Игры: накрутка не запущена (fake-game start)"
-fi
-if systemctl is-active --quiet fakehours; then
-  echo "  Часы в игре: идут ($(cat /etc/fakehours.game))"
-else
-  echo "  Часы в игре: выключены (fake-game hours)"
+  echo "  Стрим ещё не настроен: открой VNC и запусти farm-setup"
 fi
 echo "Память: $(free -h | awk '/Mem:/{print $3" из "$2}')"

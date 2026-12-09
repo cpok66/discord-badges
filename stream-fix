@@ -1,25 +1,57 @@
 #!/bin/bash
-# stream-fix              — вернуть стрим основы и зрителя-альта прямо сейчас
-# stream-fix viewer       — вернуть только альта (зайти в войс и открыть стрим)
-# stream-fix status       — идёт ли стрим и смотрит ли его альт
-# stream-fix check        — проверка (её запускает таймер каждые 5 минут)
-# Настройка кликов делается командой farm-setup.
+# Версия 2: стрим идёт в ЛИЧНОМ ЗВОНКЕ основы и альта (без сервера и голосового канала).
+#
+# stream-fix          — вернуть звонок и стрим прямо сейчас
+# stream-fix viewer   — вернуть в звонок только альта
+# stream-fix status   — идёт ли стрим и сидит ли альт в звонке
+# stream-fix check    — проверка (её запускает таймер каждые 5 минут)
+# Кнопки и ники настраиваются командой farm-setup.
 
 export DISPLAY=:1
 CONF=/etc/farm.conf
-CHANNEL_SEARCH="farm"   # название голосового канала (латиницей)
 NIGHT_FROM=21           # ночь по UTC: 21:00-03:00 UTC = 02:00-08:00 по Екатеринбургу
 NIGHT_TO=3
-VIEWER_PAUSE=1800       # не чинить альта чаще, чем раз в 30 минут
-STAMP=/run/stream-fix-viewer.last
-
-MAIN_USER=viewer
-MAIN_SERVICE=discord-viewer
-ALT_USER=streamer
-ALT_SERVICE=discord-streamer
 # shellcheck disable=SC1090
 [ -f "$CONF" ] && source "$CONF"
 
+# ---------- проверка по трафику ----------
+# Считаем UDP-пакеты, которые отправляет Discord каждого пользователя.
+# Стрим = много трафика у основы. Звонок = хоть какие-то UDP-пакеты (голосовое соединение).
+acct_rules() {
+  iptables -N FARM_ACCT 2>/dev/null
+  iptables -C OUTPUT -j FARM_ACCT 2>/dev/null || iptables -I OUTPUT -j FARM_ACCT
+  for u in "$MAIN_USER" "$ALT_USER"; do
+    [ -z "$u" ] && continue
+    iptables -C FARM_ACCT -m owner --uid-owner "$u" -p udp -j RETURN 2>/dev/null \
+      || iptables -A FARM_ACCT -m owner --uid-owner "$u" -p udp -j RETURN
+  done
+}
+
+counters() {  # counters USER -> "пакеты байты"
+  iptables -L FARM_ACCT -vnx 2>/dev/null \
+    | awk -v uid="$(id -u "$1")" '$0 ~ "owner UID match " uid"( |$)" {print $1, $2; exit}'
+}
+
+SAMPLED=""
+sample() {  # замер за 15 секунд
+  [ -n "$SAMPLED" ] && return
+  acct_rules
+  read -r mp1 mb1 <<<"$(counters "$MAIN_USER")"
+  read -r ap1 ab1 <<<"$(counters "$ALT_USER")"
+  sleep 15
+  read -r mp2 mb2 <<<"$(counters "$MAIN_USER")"
+  read -r ap2 ab2 <<<"$(counters "$ALT_USER")"
+  MAIN_BYTES=$(( ${mb2:-0} - ${mb1:-0} ))
+  MAIN_PKTS=$(( ${mp2:-0} - ${mp1:-0} ))
+  ALT_PKTS=$(( ${ap2:-0} - ${ap1:-0} ))
+  SAMPLED=1
+}
+
+is_streaming() { sample; [ "$MAIN_BYTES" -gt 40000 ]; }   # >40 КБ за 15 с — видео идёт
+main_in_call() { sample; [ "$MAIN_PKTS" -gt 2 ]; }
+alt_in_call()  { sample; [ "$ALT_PKTS" -gt 2 ]; }
+
+# ---------- окна ----------
 find_win() {  # find_win USER
   local pids
   pids=$(pgrep -u "$1" -f '[Dd]iscord' | tr '\n' '|' | sed 's/|$//')
@@ -27,15 +59,7 @@ find_win() {  # find_win USER
   wmctrl -lp | awk -v re="^(${pids})$" '$3 ~ re && /Discord/ {print $1}' | head -1
 }
 
-has_stream_log() {  # has_stream_log SERVICE — в логах Discord есть живое соединение стрима
-  journalctl -u "$1" --since "3 min ago" --no-pager 2>/dev/null \
-    | grep -q 'RTCControlSocket(stream)'
-}
-
-is_streaming() { has_stream_log "$MAIN_SERVICE"; }
-is_watching()  { has_stream_log "$ALT_SERVICE"; }
-
-raise_win() {  # raise_win USER — развернуть и вытащить наверх окно
+raise_win() {  # raise_win USER
   WIN=$(find_win "$1")
   if [ -z "$WIN" ]; then echo "Окно Discord ($1) не найдено"; return 1; fi
   wmctrl -i -r "$WIN" -b add,maximized_vert,maximized_horz
@@ -43,63 +67,69 @@ raise_win() {  # raise_win USER — развернуть и вытащить н�
   sleep 1
 }
 
-join_voice() {  # join_voice X Y
+open_dm() {  # open_dm НИК — открыть личку через быстрый поиск Ctrl+K
+  xdotool key Escape; sleep 0.5
   xdotool key ctrl+k; sleep 1
-  xdotool type --delay 100 "$CHANNEL_SEARCH"; sleep 1
+  xdotool type --delay 80 "@$1"; sleep 2
   xdotool key Return; sleep 3
-  xdotool mousemove "$1" "$2" click 1; sleep 5
 }
 
+call_dm() {  # позвонить / зайти в уже идущий звонок в открытой личке
+  xdotool key ctrl+apostrophe; sleep 6
+}
+
+# ---------- починка ----------
 fix_main() {
-  if [ -z "$GOLIVE_X" ]; then echo "Сначала запусти: farm-setup"; exit 1; fi
+  if [ -z "$GOLIVE_X" ] || [ -z "$ALT_NAME" ]; then echo "Сначала запусти: farm-setup"; exit 1; fi
   raise_win "$MAIN_USER" || exit 1
-  join_voice "$VOICE_X" "$VOICE_Y"
+  if ! main_in_call; then
+    open_dm "$ALT_NAME"
+    call_dm
+  fi
   xdotool mousemove "$SHARE_X" "$SHARE_Y" click 1; sleep 3
   xdotool mousemove "$TILE_X" "$TILE_Y" click 1; sleep 2
-  xdotool mousemove "$GOLIVE_X" "$GOLIVE_Y" click 1; sleep 20
-  if is_streaming; then echo "Стрим идёт"; else echo "Стрим не пошёл, проверь через VNC"; fi
+  xdotool mousemove "$GOLIVE_X" "$GOLIVE_Y" click 1; sleep 10
 }
 
 fix_viewer() {
-  if [ -z "$WATCH_X" ]; then echo "Альт не настроен, запусти: farm-setup viewer"; return 1; fi
-  date +%s > "$STAMP"
+  if [ -z "$MAIN_NAME" ]; then echo "Сначала запусти: farm-setup"; return 1; fi
   raise_win "$ALT_USER" || return 1
-  join_voice "$VIEW_VOICE_X" "$VIEW_VOICE_Y"
-  xdotool mousemove "$WATCH_X" "$WATCH_Y" click 1; sleep 15
+  xdotool key ctrl+Return; sleep 4      # если звонок звонит — принять
+  SAMPLED=""
+  if ! alt_in_call; then
+    open_dm "$MAIN_NAME"
+    call_dm                             # зайти в звонок, который уже идёт в личке
+  fi
   raise_win "$MAIN_USER" >/dev/null 2>&1
-  if is_watching; then echo "Альт смотрит стрим"; else echo "Альт не открыл стрим, проверь через VNC"; fi
 }
 
-viewer_paused() {
-  [ -f "$STAMP" ] || return 1
-  [ $(( $(date +%s) - $(cat "$STAMP") )) -lt "$VIEWER_PAUSE" ]
+report() {
+  SAMPLED=""
+  is_streaming && echo "Стрим идёт" || echo "Стрима нет"
+  alt_in_call && echo "Альт в звонке" || echo "Альта нет в звонке (часы в значок не идут!)"
 }
 
 case "$1" in
-  status)
-    is_streaming && echo "Стрим идёт" || echo "Стрима нет"
-    is_watching  && echo "Альт смотрит" || echo "Альт не смотрит (часы в значок не идут!)"
-    ;;
-  viewer) fix_viewer ;;
+  status) report ;;
+  viewer) fix_viewer; report ;;
   check)
     [ -n "$GOLIVE_X" ] || exit 0
     if ! is_streaming; then
       h=$((10#$(date -u +%H)))
       if [ "$h" -ge "$NIGHT_FROM" ] || [ "$h" -lt "$NIGHT_TO" ]; then
         echo "Стрим упал, возвращаю"
-        fix_main
-      else
-        exit 0   # днём основу не трогаем: вдруг ты сам в звонке
+        fix_main; fix_viewer
       fi
+      exit 0   # днём основу не трогаем: вдруг ты сам в звонке
     fi
-    # альта можно чинить в любое время, им никто не пользуется
-    if is_streaming && ! is_watching && [ -n "$WATCH_X" ] && ! viewer_paused; then
-      echo "Альт не смотрит стрим, возвращаю"
+    if ! alt_in_call; then
+      echo "Альт вылетел из звонка, возвращаю"
       fix_viewer
     fi
     ;;
   *)
     fix_main
-    is_watching || fix_viewer
+    fix_viewer
+    report
     ;;
 esac

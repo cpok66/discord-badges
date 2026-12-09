@@ -3,7 +3,7 @@
 # Первый раз: curl -fsSL https://raw.githubusercontent.com/cpok66/discord-badges/main/farm-update | bash
 RAW=https://raw.githubusercontent.com/cpok66/discord-badges/main
 if [ "$(id -u)" != "0" ]; then echo "Запусти от root"; exit 1; fi
-for f in stream-fix farm-setup fake-game farm-status farm-update; do
+for f in stream-fix farm-setup farm-status farm-update; do
   if curl -fsSL "$RAW/$f?$(date +%s)" -o "/tmp/$f.new"; then
     sed -i 's/\r$//' "/tmp/$f.new"
     install -m 755 "/tmp/$f.new" "/usr/local/bin/$f" && rm -f "/tmp/$f.new"
@@ -12,5 +12,5 @@ for f in stream-fix farm-setup fake-game farm-status farm-update; do
     echo "  [!!] не скачался $f"
   fi
 done
-systemctl restart fakehours 2>/dev/null
+systemctl disable --now fakegames fakehours >/dev/null 2>&1; rm -f /usr/local/bin/fake-game
 echo "Готово."
