@@ -2,6 +2,8 @@
 # farm-setup (версия 2) — один раз показать скрипту, где основа, ники и куда нажимать.
 # Стрим идёт в ЛИЧНОМ звонке основы и альта, сервер и голосовой канал не нужны.
 # Запускать, когда открыт VNC.
+#   farm-setup                      — спросит ники
+#   farm-setup НИК_ОСНОВЫ НИК_АЛЬТА  — ники сразу
 
 export DISPLAY=:1
 export LC_ALL=C.UTF-8
@@ -69,8 +71,13 @@ ask_nick() {  # ask_nick ТЕКСТ -> NICK
     echo "    Это не ник. Нужен ник латиницей, без русских букв и пробелов. Ещё раз."
   done
 }
-ask_nick "Ник ОСНОВЫ: "; MN=$NICK
-ask_nick "Ник АЛЬТА: ";  AN=$NICK
+# ники можно передать сразу: farm-setup НИК_ОСНОВЫ НИК_АЛЬТА
+MN=$(printf '%s' "$1" | tr 'A-Z' 'a-z'); AN=$(printf '%s' "$2" | tr 'A-Z' 'a-z')
+if printf '%s\n%s' "$MN" "$AN" | grep -Evq '^[a-z0-9._]{2,32}$'; then
+  ask_nick "Ник ОСНОВЫ: "; MN=$NICK
+  ask_nick "Ник АЛЬТА: ";  AN=$NICK
+fi
+echo "    Основа: $MN, альт: $AN"
 set_conf MAIN_NAME "${MN#@}"
 set_conf ALT_NAME "${AN#@}"
 echo "Основа и альт должны быть в друзьях, иначе звонок не пройдёт."
