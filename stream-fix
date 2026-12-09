@@ -8,6 +8,7 @@
 # Кнопки и ники настраиваются командой farm-setup.
 
 export DISPLAY=:1
+export LC_ALL=C.UTF-8
 CONF=/etc/farm.conf
 NIGHT_FROM=21           # ночь по UTC: 21:00-03:00 UTC = 02:00-08:00 по Екатеринбургу
 NIGHT_TO=3
@@ -68,9 +69,16 @@ raise_win() {  # raise_win USER
 }
 
 open_dm() {  # open_dm НИК — открыть личку через быстрый поиск Ctrl+K
+  # если ник кривой или не напечатался — НЕ жмём Enter, иначе позвоним не тому
+  if ! printf '%s' "$1" | grep -Eq '^[a-z0-9._]{2,32}$'; then
+    echo "Кривой ник «$1» в /etc/farm.conf, запусти farm-setup"; return 1
+  fi
   xdotool key Escape; sleep 0.5
   xdotool key ctrl+k; sleep 1
-  xdotool type --delay 80 "@$1"; sleep 2
+  if ! xdotool type --delay 80 "@$1"; then
+    xdotool key Escape; echo "Не смог напечатать ник"; return 1
+  fi
+  sleep 2
   xdotool key Return; sleep 3
 }
 
@@ -83,7 +91,7 @@ fix_main() {
   if [ -z "$GOLIVE_X" ] || [ -z "$ALT_NAME" ]; then echo "Сначала запусти: farm-setup"; exit 1; fi
   raise_win "$MAIN_USER" || exit 1
   if ! main_in_call; then
-    open_dm "$ALT_NAME"
+    open_dm "$ALT_NAME" || exit 1
     call_dm
   fi
   xdotool mousemove "$SHARE_X" "$SHARE_Y" click 1; sleep 3
@@ -97,7 +105,7 @@ fix_viewer() {
   xdotool key ctrl+Return; sleep 4      # если звонок звонит — принять
   SAMPLED=""
   if ! alt_in_call; then
-    open_dm "$MAIN_NAME"
+    open_dm "$MAIN_NAME" || return 1
     call_dm                             # зайти в звонок, который уже идёт в личке
   fi
   raise_win "$MAIN_USER" >/dev/null 2>&1

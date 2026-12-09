@@ -4,6 +4,7 @@
 # Запускать, когда открыт VNC.
 
 export DISPLAY=:1
+export LC_ALL=C.UTF-8
 CONF=/etc/farm.conf
 
 ask() {
@@ -12,6 +13,13 @@ ask() {
   echo "    Наведи мышку в VNC и нажми Enter ЗДЕСЬ, в этом окне."
   read -r < /dev/tty
   eval "$(xdotool getmouselocation --shell)"
+}
+
+find_win() {  # find_win USER — окно Discord этого пользователя
+  local pids
+  pids=$(pgrep -u "$1" -f '[Dd]iscord' | tr '\n' '|' | sed 's/|$//')
+  [ -z "$pids" ] && return 1
+  wmctrl -lp | awk -v re="^(${pids})$" '$3 ~ re && /Discord/ {print $1}' | head -1
 }
 
 set_conf() {  # set_conf KEY VALUE
@@ -30,6 +38,19 @@ if [ "$USER_OF" != "viewer" ] && [ "$USER_OF" != "streamer" ]; then
   exit 1
 fi
 if [ "$USER_OF" = "streamer" ]; then ALT=viewer; else ALT=streamer; fi
+
+# проверка: показываем окно альта и спрашиваем, точно ли это альт
+AW=$(find_win "$ALT")
+if [ -n "$AW" ]; then
+  wmctrl -i -r "$AW" -b add,maximized_vert,maximized_horz 2>/dev/null
+  wmctrl -i -a "$AW" 2>/dev/null
+  echo ""
+  echo ">>> Посмотри в VNC: сейчас наверху окно ВТОРОГО аккаунта (альта)?"
+  printf "    Enter — да, n и Enter — нет, это основа: "
+  read -r ANS < /dev/tty
+  case "$ANS" in n|N|н|Н|no|нет) T=$USER_OF; USER_OF=$ALT; ALT=$T ;; esac
+fi
+WINDOW=$(find_win "$USER_OF")
 echo "    Понял: основа в окне «$USER_OF», альт в окне «$ALT»."
 
 : > "$CONF"
@@ -39,8 +60,17 @@ set_conf ALT_USER "$ALT"
 echo ""
 echo "=== Шаг 2 из 3: ники ==="
 echo "Нужен именно НИК (имя пользователя латиницей, как в профиле под отображаемым именем), без @."
-printf "Ник ОСНОВЫ: "; read -r MN < /dev/tty
-printf "Ник АЛЬТА: ";  read -r AN < /dev/tty
+echo "Только английские буквы, цифры, точка и _ (как discord.com/users → «Имя пользователя»)."
+ask_nick() {  # ask_nick ТЕКСТ -> NICK
+  while true; do
+    printf "%s" "$1"; read -r NICK < /dev/tty
+    NICK=$(printf '%s' "$NICK" | tr -d '\r @' | tr 'A-Z' 'a-z')
+    if printf '%s' "$NICK" | grep -Eq '^[a-z0-9._]{2,32}$'; then return; fi
+    echo "    Это не ник. Нужен ник латиницей, без русских букв и пробелов. Ещё раз."
+  done
+}
+ask_nick "Ник ОСНОВЫ: "; MN=$NICK
+ask_nick "Ник АЛЬТА: ";  AN=$NICK
 set_conf MAIN_NAME "${MN#@}"
 set_conf ALT_NAME "${AN#@}"
 echo "Основа и альт должны быть в друзьях, иначе звонок не пройдёт."
@@ -55,7 +85,7 @@ echo "Сейчас я сам открою личку с альтом и позв
 read -r < /dev/tty
 xdotool key Escape; sleep 0.5
 xdotool key ctrl+k; sleep 1
-xdotool type --delay 80 "@${AN#@}"; sleep 2
+xdotool type --delay 80 "@$AN" || { xdotool key Escape; echo "Не смог напечатать ник, запусти farm-setup ещё раз"; exit 1; }; sleep 2
 xdotool key Return; sleep 3
 xdotool key ctrl+apostrophe; sleep 6
 echo "Звонок должен пойти (в окне основы сверху панель звонка)."
